@@ -1,5 +1,6 @@
 import {initBatch, batchTexts, validateBatch, resetBatch, renderBatch} from './components/batch.js';
 import {initMetrics} from './components/metrics.js';
+import {initChat} from './components/chat.js';
 import {initExperience} from './animations/experience.js';
 import {getStatus, predict, predictBatch} from './services/api.js';
 import {resetResult, renderResult} from './components/result.js';
@@ -135,3 +136,5 @@ for (const input of [review, $('#batch')]) input.addEventListener('keydown', (ev
 getStatus().then((data) => {
   $('#service-state').textContent = data.modo === 'real' ? 'MODELO REAL · API CONECTADA' : 'ATENCIÓN · MODO SIMULADO';
 }).catch(() => { $('#service-state').textContent = 'API DESCONECTADA · INICIA FASTAPI EN :8000'; });
+
+initChat();

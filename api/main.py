@@ -8,6 +8,7 @@ from typing import Optional
 
 import joblib
 from fastapi import FastAPI
+from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 
 # El .pkl guarda referencias a NLPPreprocessor (Keny), así que src/ debe ser importable
@@ -20,6 +21,7 @@ from api.schemas import (ResenaEntrada, PrediccionRespuesta, EstadoRespuesta, Me
 from api.errores import registrar_manejadores
 from api.registro import logger, registrar_peticiones
 from api.ejemplos import EJEMPLOS
+from agent.harness import Agente
 
 ETIQUETAS = {0: 'Negativo', 1: 'Positivo'}
 
@@ -191,3 +193,25 @@ def predict_lote(lote: LoteEntrada):
         "negativos": len(resultados) - positivos,
         "resultados": resultados,
     }
+
+
+# ---------- Agente (2do parcial) ----------
+class ChatEntrada(BaseModel):
+    mensaje: str = Field(..., max_length=3000, examples=["¿Cómo respondo a una queja por ruido?"])
+
+
+_agente = None
+
+
+def obtener_agente() -> Agente:
+    """El agente se crea al primer uso (carga el manual y se conecta a Ollama bajo demanda)."""
+    global _agente
+    if _agente is None:
+        _agente = Agente()
+    return _agente
+
+
+@app.post("/agent/chat")
+def agent_chat(entrada: ChatEntrada):
+    """Recibe un mensaje en lenguaje natural; el agente decide la ruta y responde con su traza."""
+    return obtener_agente().responder(entrada.mensaje)
