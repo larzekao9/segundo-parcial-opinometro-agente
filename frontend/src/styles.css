@@ -59,3 +59,26 @@
 .chat-form{display:flex;gap:14px;align-items:flex-end;border-top:1px solid var(--line);padding-top:18px}
 .chat-form textarea{min-height:60px;font-size:15px;border:1px solid var(--line);border-radius:8px;padding:12px}
 @media (max-width:700px){.chat-msg{max-width:100%}.chat-form{flex-direction:column;align-items:stretch}}
+
+/* Diagrama del flujo del agente */
+.flow-card{margin-top:24px;border:1px solid var(--line);background:#11191d;border-radius:12px;padding:24px}
+.flow-card .card-top{margin-bottom:14px;color:#829b9a}
+.flow-svg{width:100%;height:auto;display:block}
+.flow-group{fill:none;stroke:#80e5cf30;stroke-dasharray:5 5}
+.flow-group-label{font-size:9px;letter-spacing:1.5px;fill:#6c8584}
+.flow-edge{fill:none;stroke:#ffffff26;stroke-width:1.6;transition:stroke .4s}
+.flow-edge.on{stroke:var(--teal)}.flow-edge.bad{stroke:var(--coral)}
+.flow-arrow{fill:#7f9694}
+.fnode rect{fill:#162126;stroke:#ffffff22;stroke-width:1.2;transition:fill .35s,stroke .35s}
+.fnode .ft{fill:var(--ink);font-size:13px;font-weight:700}
+.fnode .fd{fill:#8fa3a6;font-size:9.5px}
+.fnode .fv{fill:var(--teal);font-size:9.5px}
+.fnode.done rect{fill:#1a302b;stroke:var(--teal)}
+.fnode.active rect{fill:#1d3a35;stroke:var(--teal);stroke-width:2;animation:flowPulse 1.1s ease-in-out infinite}
+.fnode.error rect{fill:#3a211e;stroke:var(--coral);stroke-width:2}
+.fnode.error .fv{fill:var(--coral)}
+.motion-paused .fnode.active rect{animation:none}
+.flow-steps{margin:14px 0 0;padding-left:20px;font-size:12px;line-height:1.8;color:var(--muted)}
+.flow-steps li{margin-bottom:2px}.flow-steps li:last-child{color:var(--ink)}
+.flow-note{font-size:11px;color:#7f9694;margin:12px 0 0}
+@keyframes flowPulse{50%{stroke-opacity:.35}}

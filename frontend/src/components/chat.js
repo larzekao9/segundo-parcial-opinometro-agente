@@ -1,5 +1,6 @@
 import {chat} from '../services/api.js';
 import {node} from './dom.js';
+import {flowStart, flowShow, flowFail} from './flow.js';
 
 const RUTAS = {
   ANALIZAR_RESENA: 'Ruta: analizar reseña (herramienta: modelo del 1er parcial)',
@@ -37,10 +38,13 @@ export function initChat() {
     if (!message || send.disabled) return;
     addMessage(log, 'user', message); input.value = '';
     send.disabled = true; status.textContent = 'El agente está pensando… (puede tardar unos segundos)';
+    flowStart();
     try {
       const data = await chat(message);
+      flowShow(data);
       addMessage(log, 'bot', data.respuesta, traceDetails(data)); status.textContent = '';
     } catch (error) {
+      flowFail(error.message);
       addMessage(log, 'bot', error.message); status.textContent = '';
     } finally { send.disabled = false; input.focus(); }
   };
