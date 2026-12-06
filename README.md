@@ -1,133 +1,99 @@
+# Opinómetro · Agente de gestión de reseñas (2do parcial)
 
-# Opinómetro
+Agente de IA para el parcial final de Tópicos y Programación Avanzada. Un gerente de hotel escribe en lenguaje natural y el agente decide si analiza una reseña con el modelo de sentimiento del 1er parcial, consulta el manual de atención al huésped, pide un dato que falta o rechaza la solicitud.
 
-Aplicación web para clasificar el sentimiento de reseñas de hoteles en español
-y explorar el recorrido NLP. Proyecto de Tópicos y Programación Avanzada.
+## Versión base
 
-## Instalación en Windows
+Este repositorio parte del proyecto del 1er parcial **Opinómetro**, tag `entrega-final` (commit `b168e0c`). El primer commit (`6eb0b40`) contiene esa versión sin cambios; los commits siguientes agregan el agente.
 
-Requisito: Python 3.12 y conexión para instalar dependencias y stop words la
-primera vez. Ejecutar desde la raíz del repositorio:
+- Modelo reutilizado: Regresión Logística + TF-IDF + stemming (accuracy 0.935), expuesto como herramienta del agente.
+- Código nuevo: carpeta `agent/`, ruta `POST /agent/chat`, panel «Asistente» en el frontend, `data/manual_atencion_huesped.md`, `tests/` y `scripts/`.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r api/requirements.txt
-$env:NLTK_DATA = Join-Path (Get-Location) '.venv\nltk_data'
-.\.venv\Scripts\python.exe -c "import nltk,os; nltk.download('stopwords', download_dir=os.environ['NLTK_DATA'], raise_on_error=True)"
+## Requisitos
+
+- Python 3.12 y conexión la primera vez (dependencias y stop words de NLTK).
+- [Ollama](https://ollama.com) en ejecución con el modelo `qwen3:8b`:
+
+```bash
+ollama pull qwen3:8b
 ```
 
-El modelo y las métricas se incluyen en `src/models/`. No hace falta reentrenar
-para usar la aplicación. El frontend no requiere Node.js ni instalación de npm.
+## Instalación
 
-## Iniciar la aplicación
-
-Abrir dos terminales PowerShell en la raíz. Mantener ambas abiertas:
-
-```powershell
-# Terminal 1: backend
-.\iniciar.ps1 api
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r api/requirements.txt
+export NLTK_DATA="$PWD/.venv/nltk_data"
+.venv/bin/python -c "import nltk,os; nltk.download('stopwords', download_dir=os.environ['NLTK_DATA'], raise_on_error=True)"
 ```
 
-```powershell
-# Terminal 2: frontend
-.\iniciar.ps1 frontend
+## Configuración (opcional, variables de entorno)
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `OLLAMA_URL` | `http://localhost:11434` | Servidor de Ollama |
+| `OLLAMA_MODELO` | `qwen3:8b` | Modelo de lenguaje |
+| `AGENTE_LOG` | vacío | Archivo donde también se guarda el registro JSON |
+| `AGENTE_SIMULAR_FALLO` | vacío | `1` simula la caída del servicio de predicción (caso TC-05) |
+
+## Ejecución
+
+Dos terminales en la raíz del repositorio:
+
+```bash
+export NLTK_DATA="$PWD/.venv/nltk_data" && .venv/bin/python -m uvicorn api.main:app --port 8000
 ```
 
-Abrir http://127.0.0.1:5173. FastAPI: http://127.0.0.1:8000/docs.
-Ctrl+C detiene cada servidor.
-
-Si PowerShell no permite ejecutar scripts, usar estos comandos sin modificar
-su política de ejecución:
-
-```powershell
-# Terminal 1
-$env:NLTK_DATA = Join-Path (Get-Location) '.venv\nltk_data'
-.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
-# Terminal 2
-.\.venv\Scripts\python.exe -m http.server 5173 --bind 127.0.0.1 --directory frontend
+```bash
+.venv/bin/python -m http.server 5173 --bind 127.0.0.1 --directory frontend
 ```
 
-## Funciones
+Abrir http://127.0.0.1:5173/#asistente. Documentación de la API: http://127.0.0.1:8000/docs.
 
-- Predicción individual con probabilidades positiva y negativa.
-- Lotes de hasta 50 reseñas: una por línea, hasta 2000 caracteres cada una.
-- Detalle: normalización, tokens, stop words y pares palabra/raíz.
-- Reproducción visual del NLP; no representa procesamiento en vivo.
-- Métricas, matriz de confusión, experimentos y configuración final.
-- Teclado, adaptación móvil y opción de pausar el movimiento.
-- Ctrl+Enter envía texto. No se guarda historial en el navegador.
+También se puede llamar al agente sin la web:
 
-## Modelo y datos
-
-Muestra balanceada de 1000 reseñas hoteleras de Rest-Mex 2025; el script
-`descargar_datos.py` contiene el origen y preparación. Se usan 800 reseñas para
-entrenamiento y 200 para prueba, semilla 42.
-
-Pipeline final: stemming + TF-IDF (unigramas) + Regresión Logística.
-Evaluación reproducida: accuracy 0.935, F1 ponderado redondeado 0.935;
-matriz `[[92, 8], [5, 95]]` (orden negativo, positivo). Los cuatro experimentos
-comparativos usan lematización; la optimización final es separada con GridSearchCV.
-
-El clasificador es binario: no tiene clase neutral ni mide intensidad emocional.
-Puede fallar con opiniones mixtas y otros dominios. La probabilidad de una reseña
-no es la exactitud general del modelo.
-
-## Pruebas y entrenamiento
-
-```powershell
-.\iniciar.ps1 tests
-# Opcional: reentrenar y reemplazar los artefactos (puede tardar)
-$env:NLTK_DATA = Join-Path (Get-Location) '.venv\nltk_data'
-.\.venv\Scripts\python.exe src/models/train.py
+```bash
+curl -s -X POST localhost:8000/agent/chat -H 'Content-Type: application/json' \
+  -d '{"mensaje":"¿Cómo debo responder a un huésped que se queja del ruido?"}'
 ```
 
-Reiniciar el backend después de reentrenar: carga el pipeline al arrancar.
-Si falta el modelo, las predicciones son simuladas; si faltan las métricas, ese
-endpoint devuelve valores de prueba. La interfaz distingue ambos modos.
+La respuesta incluye `respuesta`, `ruta`, `traza` (cada paso con sus argumentos y resultados) y `ms`.
 
-## Organización
+## Pruebas
 
-```text
-data/                 Dataset
-notebooks/            Análisis exploratorio
-src/nlp/              Preprocesamiento
-src/models/           Entrenamiento, pipeline y métricas
-api/                  FastAPI, validación y pruebas
-frontend/             HTML, CSS y JavaScript modular
-docs/                 Integración y guía de demostración
-iniciar.ps1           Inicio y pruebas en Windows
-CONTRIBUCIONES.md      Responsabilidades y estado
+Con Ollama en ejecución:
+
+```bash
+export NLTK_DATA="$PWD/.venv/nltk_data" && .venv/bin/python -m pytest tests api -q
 ```
 
-URL del backend: `frontend/src/services/api.js`. Configuración: `api/config.py`.
-Si se cambia `MAX_CARACTERES` del backend, ajustar el límite del frontend (2000).
-Google Fonts es opcional: sin conexión se usan fuentes locales alternativas.
-El modelo no depende de servicios de IA externos.
+- `tests/test_agent_scenarios.py` reproduce los 5 casos del enunciado (TC-01 a TC-05), el límite de pasos y la validación de entrada.
+- `api/test_main.py` son las pruebas del 1er parcial.
+- Para regenerar la evidencia con lo observado: `.venv/bin/python scripts/matriz_pruebas.py` (escribe `docs/matriz_pruebas.md`).
 
-Ver `docs/guia_demostracion.md` y `frontend/README.md`. El frontend y el ajuste
-de descarga de NLTK se desarrollaron con asistencia de IA (Codex); el equipo debe
-revisarlos, comprenderlos y declarar ese uso en el informe, según la consigna.
+## Cómo funciona
 
-## 👥 Integrantes y Roles
-- **Keny (Integrante 1):** Responsable de Datos y NLP (Preprocesamiento, EDA) — *Fase Completada*
-- **Nicolás (Integrante 2):** Responsable de Modelado y Pipeline (GridSearchCV) — *Fase Completada*
-- **KAO (Integrante 3):** Responsable de Backend (FastAPI API REST) — *En espera*
-- **Angela (Integrante 4):** Responsable de Frontend (Interfaz Web / Opinómetro) — *En espera*
+```
+Solicitud → ROUTER (LLM, JSON validado)
+   ├─ ANALIZAR_RESENA     → herramienta clasificar_sentimiento (modelo del 1er parcial) → LLM redacta
+   ├─ CONSULTA_DOCUMENTAL → LLM formula consulta → recuperación en el manual → LLM redacta y cita sección
+   ├─ ACLARACION          → pide el dato que falta (no ejecuta herramientas)
+   └─ FUERA_DE_ALCANCE    → rechazo
+```
 
-## 🛠️ Instalación y Ejecución Base
+| Archivo | Rol |
+|---|---|
+| `agent/harness.py` | Bucle de control: valida entrada, limita pasos (`MAX_PASOS = 6`), ejecuta la herramienta, captura errores, registra la traza |
+| `agent/router.py` | Patrón Router y especialistas |
+| `agent/chaining.py`, `agent/retriever.py` | Patrón Prompt chaining sobre el manual |
+| `agent/tools.py` | Herramienta del modelo con validación Pydantic y `ToolExecutionError` |
+| `agent/llm.py`, `agent/prompts.py` | Cliente de Ollama y prompts |
+| `agent/registro.py` | Registro JSON (una línea por evento) |
 
-1. **Clonar el repositorio:**
-   ```bash
-   git clone https://github.com
-   cd proyecto_nlp_cascada
-   ```
+Detalles de diseño, matriz de pruebas y declaración de uso de IA: [INFORME_TECNICO.md](INFORME_TECNICO.md).
 
-2. **Instalar las dependencias del proyecto:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Limitaciones
 
-3. **Validar el Preprocesamiento de Datos (Fase 1):**
-   ```bash
-   python src/nlp/preprocess.py
-   ```
+- El clasificador es binario: no tiene clase neutral ni mide intensidad; puede fallar con reseñas mixtas.
+- El agente depende de un modelo local pequeño: el enrutamiento puede equivocarse en casos ambiguos. Cada respuesta muestra su ruta y su traza para poder comprobarlo.
+- Cada consulta tarda de 3 a 10 s según el equipo (varias llamadas al LLM local).
