@@ -41,12 +41,14 @@ export NLTK_DATA="$PWD/.venv/nltk_data"
 Dos terminales en la raíz del repositorio:
 
 ```bash
-export NLTK_DATA="$PWD/.venv/nltk_data" && .venv/bin/python -m uvicorn api.main:app --port 8000
+./scripts/backend.sh
 ```
 
 ```bash
-.venv/bin/python -m http.server 5173 --bind 127.0.0.1 --directory frontend
+./scripts/frontend.sh
 ```
+
+`backend.sh` además calienta el modelo en Ollama para que la primera consulta no sea lenta. Equivale a `NLTK_DATA="$PWD/.venv/nltk_data" .venv/bin/python -m uvicorn api.main:app --port 8000` y `.venv/bin/python -m http.server 5173 --bind 127.0.0.1 --directory frontend`.
 
 Abrir http://127.0.0.1:5173/#asistente. Documentación de la API: http://127.0.0.1:8000/docs.
 
