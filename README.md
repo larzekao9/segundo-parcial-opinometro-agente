@@ -2,6 +2,14 @@
 
 Agente de IA para el parcial final de Tópicos y Programación Avanzada. Un gerente de hotel escribe en lenguaje natural y el agente decide si analiza una reseña con el modelo de sentimiento del 1er parcial, consulta el manual de atención al huésped, pide un dato que falta o rechaza la solicitud.
 
+## Patrones de diseño agéntico
+
+| Patrón | Dónde |
+|---|---|
+| **7 · Router y especialistas** | `agent/router.py`: el LLM clasifica la intención y el código deriva al flujo correspondiente |
+| **1 · Tool use** | `agent/tool_use.py`: el LLM pide `clasificar_sentimiento` con argumentos; el código valida y ejecuta el modelo del 1er parcial |
+| **4 · Prompt chaining** | `agent/chaining.py`: consulta (LLM) → recuperación en el manual → respuesta con cita (LLM), con compuerta de relevancia |
+
 ## Versión base
 
 Este repositorio parte del proyecto del 1er parcial **Opinómetro**, tag `entrega-final` (commit `b168e0c`). El primer commit (`6eb0b40`) contiene esa versión sin cambios; los commits siguientes agregan el agente.
@@ -85,7 +93,7 @@ Solicitud → ROUTER (LLM, JSON validado)
 
 | Archivo | Rol |
 |---|---|
-| `agent/harness.py` | Bucle de control: valida entrada, limita pasos (`MAX_PASOS = 6`), ejecuta la herramienta, captura errores, registra la traza |
+| `agent/harness.py` | Bucle de control: valida entrada, limita pasos (`MAX_PASOS = 6`), coordina las rutas, captura errores, registra la traza |
 | `agent/router.py` | Patrón Router y especialistas |
 | `agent/chaining.py`, `agent/retriever.py` | Patrón Prompt chaining sobre el manual |
 | `agent/tool_use.py` | Patrón Tool use: el LLM pide la herramienta con argumentos; el código valida (catálogo cerrado, Pydantic) y ejecuta |

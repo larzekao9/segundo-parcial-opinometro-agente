@@ -40,6 +40,8 @@ Repositorio individual · Versión base: Opinómetro, tag `entrega-final` (`b168
 
 ## 3. Patrones elegidos y justificación
 
+Se implementan **tres patrones** en un mismo caso de uso (el enunciado pide al menos dos): Router y especialistas (7), Tool use (1) y Prompt chaining (4).
+
 | Patrón | Por qué | Dónde interviene |
 |---|---|---|
 | **Router y especialistas** | La solicitud puede ser analizar una reseña, consultar el manual, estar incompleta o ajena al dominio; cada caso necesita un flujo distinto. | `agent/router.py`: el LLM devuelve una intención en JSON validado con Pydantic (un reintento). Una compuerta de código convierte «analizar sin texto» en aclaración. |
@@ -53,7 +55,7 @@ El servicio del 1er parcial se expone como herramienta (`agent/tools.py`) dentro
 - **Decisión durante la ejecución:** el LLM (`qwen3:8b` en Ollama, `temperature=0`) decide la ruta, qué herramienta pedir y con qué argumentos, y qué dato pedir. El modelo de lenguaje es uno ya existente; no se entrenó ni se creó ninguno.
 - **Límites** (`agent/harness.py`):
   - Entrada vacía o de más de 3000 caracteres se rechaza.
-  - Máximo de 6 pasos por consulta (`LimitePasosExcedido`).
+  - Máximo de 6 pasos por consulta (`LimitePasosExcedido`). Cada evento de la traza cuenta como un paso; la ruta con más pasos (análisis de reseña) usa 5.
   - Los argumentos de la herramienta se validan antes de ejecutarla (`ClasificarEntrada`).
   - La herramienta nunca responde en modo simulado: si falta el modelo lanza `ToolExecutionError`.
   - Fallos del LLM (`LLMError`) devuelven un mensaje claro en lugar de una excepción.
