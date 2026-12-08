@@ -38,7 +38,7 @@ export NLTK_DATA="$PWD/.venv/nltk_data"
 
 ## Ejecución
 
-Dos terminales en la raíz del repositorio:
+Todo junto: `./iniciar.sh` (Ctrl+C detiene ambos). O en dos terminales:
 
 ```bash
 ./scripts/backend.sh
