@@ -9,7 +9,8 @@ from agent.llm import LLMError, OllamaLLM
 from agent.prompts import RECHAZO_FUERA_DE_ALCANCE, REDACTAR_RESPUESTA_SISTEMA
 from agent.retriever import Manual
 from agent.router import enrutar
-from agent.tools import ToolExecutionError, clasificar_sentimiento
+from agent.tool_use import SolicitudInvalida, ejecutar, solicitar_llamada
+from agent.tools import ToolExecutionError
 
 MAX_PASOS = 6
 MAX_CARACTERES_MENSAJE = 3000
@@ -55,7 +56,7 @@ class Agente:
             traza.anotar("ruta", intencion=ruta, motivo=decision.motivo)
 
             if ruta == "ANALIZAR_RESENA":
-                respuesta, extra = self._analizar(decision.resena, traza)
+                respuesta, extra = self._analizar(mensaje, decision.resena, traza)
             elif ruta == "CONSULTA_DOCUMENTAL":
                 resultado = consulta_documental(self.llm, self.manual, mensaje, traza.anotar)
                 respuesta, extra = resultado["respuesta"], {"fuentes": resultado["fuentes"]}
@@ -77,22 +78,32 @@ class Agente:
         traza.eventos.append(registro.evento("respuesta_final", ruta=ruta, ms=ms))
         return {"respuesta": respuesta, "ruta": ruta, "traza": traza.eventos, "ms": ms, **extra}
 
-    def _analizar(self, resena: str, traza: Traza) -> tuple[str, dict]:
-        """Tool use: el LLM extrajo la reseña; el harness valida y ejecuta la herramienta."""
+    def _analizar(self, mensaje: str, resena: str, traza: Traza) -> tuple[str, dict]:
+        """Patrón 1 · Tool use: el LLM pide la herramienta con argumentos; el harness valida y ejecuta."""
+        fallo = {"fallback": True}
+        mensaje_fallo = ("No pude clasificar la reseña porque el servicio de predicción no está disponible "
+                         "en este momento. Intenta de nuevo en unos minutos.")
         try:
-            resultado = clasificar_sentimiento(resena)
+            llamada = solicitar_llamada(self.llm, mensaje)
+        except SolicitudInvalida as e:
+            traza.anotar("tool_error", herramienta=None, args={}, tipo="SolicitudInvalida", detalle=str(e), fallback=True)
+            return mensaje_fallo, fallo
+        traza.anotar("tool_solicitada", herramienta=llamada.herramienta,
+                     args={k: (v[:200] if isinstance(v, str) else v) for k, v in llamada.argumentos.items()})
+        try:
+            resultado = ejecutar(llamada)
         except (ToolExecutionError, ValidationError) as e:
             detalle = e.errors()[0]["msg"] if isinstance(e, ValidationError) else str(e)
-            traza.anotar("tool_error", herramienta="clasificar_sentimiento",
-                         args={"texto": resena[:200]}, tipo=type(e).__name__, detalle=detalle, fallback=True)
-            return ("No pude clasificar la reseña porque el servicio de predicción no está disponible "
-                    "en este momento. Intenta de nuevo en unos minutos."), {"fallback": True}
-        traza.anotar("tool_ok", herramienta="clasificar_sentimiento", args={"texto": resena[:200]},
+            traza.anotar("tool_error", herramienta=llamada.herramienta, args={"texto": str(llamada.argumentos.get("texto", ""))[:200]},
+                         tipo=type(e).__name__, detalle=detalle, fallback=True)
+            return mensaje_fallo, fallo
+        texto = llamada.argumentos["texto"]
+        traza.anotar("tool_ok", herramienta=llamada.herramienta, args={"texto": texto[:200]},
                      status="SUCCESS", resultado=resultado)
         encabezado = f"Sentimiento: {resultado['sentimiento']} ({resultado['confianza'] * 100:.1f} % de confianza)."
         redaccion = self.llm.chat(
             REDACTAR_RESPUESTA_SISTEMA,
-            f"Reseña: {resena}\nResultado del modelo: {resultado['sentimiento']} ({resultado['confianza']:.1%})",
+            f"Reseña: {texto}\nResultado del modelo: {resultado['sentimiento']} ({resultado['confianza']:.1%})",
         )
         traza.anotar("llm_redaccion", longitud=len(redaccion))
         return f"{encabezado}\n\n{redaccion}", {"clasificacion": resultado}

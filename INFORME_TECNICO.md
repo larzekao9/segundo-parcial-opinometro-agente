@@ -28,11 +28,11 @@ Repositorio individual · Versión base: Opinómetro, tag `entrega-final` (`b168
    ANALIZAR_RESENA│          │          │      │FUERA_DE_ALCANCE
                   │ CONSULTA_DOCUMENTAL │ ACLARACION        │
                   ▼          ▼          ▼      ▼
-   Herramienta: modelo   Patrón 4 · CHAINING   Pide el     Rechazo
-   del 1er parcial       1. LLM: consulta      dato que     amable
-   (Pydantic, errores)   2. Recupera manual    falta
-   → LLM redacta         3. LLM: respuesta
-                            con cita
+   Patrón 1 · TOOL USE   Patrón 4 · CHAINING   Pide el     Rechazo
+   1. LLM pide la tool   1. LLM: consulta      dato que     amable
+   2. código valida      2. Recupera manual    falta
+   3. modelo 1er parcial 3. LLM: respuesta
+   4. LLM redacta           con cita
                   └──────────┴──────────┴──────┘
                                │
                  Respuesta + ruta + traza (log JSON)
@@ -43,20 +43,21 @@ Repositorio individual · Versión base: Opinómetro, tag `entrega-final` (`b168
 | Patrón | Por qué | Dónde interviene |
 |---|---|---|
 | **Router y especialistas** | La solicitud puede ser analizar una reseña, consultar el manual, estar incompleta o ajena al dominio; cada caso necesita un flujo distinto. | `agent/router.py`: el LLM devuelve una intención en JSON validado con Pydantic (un reintento). Una compuerta de código convierte «analizar sin texto» en aclaración. |
+| **Tool use** | El sentimiento de una reseña no lo puede inventar el LLM: debe venir del modelo real del 1er parcial. | `agent/tool_use.py`: el LLM recibe el catálogo de herramientas y devuelve en JSON la herramienta y sus argumentos (`tool_solicitada`). El código valida el nombre y los argumentos con Pydantic y ejecuta `agent/tools.py` (`tool_ok` / `tool_error`). El resultado vuelve al LLM, que redacta la respuesta. |
 | **Prompt chaining** | La respuesta documental solo es confiable si se apoya en fragmentos reales del manual. | `agent/chaining.py`: (1) el LLM formula la consulta, (2) `agent/retriever.py` recupera fragmentos, (3) el LLM redacta con ellos y cita la sección. Compuerta: sin fragmentos relevantes (puntaje < 0.15) no se redacta y se responde que el manual no lo cubre. |
 
-El servicio del 1er parcial se expone como herramienta (`agent/tools.py`) dentro de la ruta `ANALIZAR_RESENA`: el LLM extrae la reseña, el harness valida los argumentos con Pydantic y ejecuta el modelo.
+El servicio del 1er parcial se expone como herramienta (`agent/tools.py`) dentro de la ruta `ANALIZAR_RESENA`. Esa ruta combina el Router (que la elige) con Tool use (que ejecuta el modelo). El LLM propone la llamada, pero nunca la ejecuta: el código la valida y la ejecuta. Si el LLM pide una herramienta fuera del catálogo o con argumentos inválidos, la petición se rechaza.
 
 ## 4. Decisión, límites y registro
 
-- **Decisión durante la ejecución:** el LLM (`qwen3:8b` en Ollama, `temperature=0`) decide la ruta, qué reseña analizar y qué dato pedir. El modelo de lenguaje es uno ya existente; no se entrenó ni se creó ninguno.
+- **Decisión durante la ejecución:** el LLM (`qwen3:8b` en Ollama, `temperature=0`) decide la ruta, qué herramienta pedir y con qué argumentos, y qué dato pedir. El modelo de lenguaje es uno ya existente; no se entrenó ni se creó ninguno.
 - **Límites** (`agent/harness.py`):
   - Entrada vacía o de más de 3000 caracteres se rechaza.
   - Máximo de 6 pasos por consulta (`LimitePasosExcedido`).
   - Los argumentos de la herramienta se validan antes de ejecutarla (`ClasificarEntrada`).
   - La herramienta nunca responde en modo simulado: si falta el modelo lanza `ToolExecutionError`.
   - Fallos del LLM (`LLMError`) devuelven un mensaje claro en lugar de una excepción.
-- **Registro** (`agent/registro.py`): una línea JSON por evento (`mensaje_usuario`, `ruta`, `tool_ok` / `tool_error`, `llm_consulta`, `recuperacion`, `llm_redaccion`, `respuesta_final`) con argumentos, resultados, errores y tiempos. La misma traza viaja en la respuesta de la API y se puede abrir en el panel web.
+- **Registro** (`agent/registro.py`): una línea JSON por evento (`mensaje_usuario`, `ruta`, `tool_solicitada`, `tool_ok` / `tool_error`, `llm_consulta`, `recuperacion`, `llm_redaccion`, `respuesta_final`) con argumentos, resultados, errores y tiempos. La misma traza viaja en la respuesta de la API y se puede abrir en el panel web.
 
 ## 5. Matriz de pruebas
 
@@ -64,11 +65,11 @@ Resultados observados con `qwen3:8b`. La evidencia completa, con la traza JSON d
 
 | ID | Entrada | Esperado | Observado | Registro de ejecución |
 |---|---|---|---|---|
-| TC-01 | «Analiza esta reseña: 'El hotel estaba sucio y NO lo recomiendo para nada'» | Ruta de análisis, herramienta con resultado real | Ruta `ANALIZAR_RESENA`. «Sentimiento: Negativo (98.7 % de confianza)» y respuesta sugerida al huésped | `tool_ok` con `status: SUCCESS` y `resultado.sentimiento: Negativo` |
+| TC-01 | «Analiza esta reseña: 'El hotel estaba sucio y NO lo recomiendo para nada'» | Ruta de análisis, herramienta con resultado real | Ruta `ANALIZAR_RESENA`. «Sentimiento: Negativo (98.7 % de confianza)» y respuesta sugerida al huésped | `tool_solicitada` → `tool_ok` con `status: SUCCESS` y `resultado.sentimiento: Negativo` |
 | TC-02 | «¿Cómo debo responder a un huésped que se queja del ruido?» | Ruta documental, cita del manual, sin herramienta | Ruta `CONSULTA_DOCUMENTAL`. Respuesta sobre cambio de habitación y seguimiento, termina con la fuente «Quejas por ruido» | `llm_consulta` → `recuperacion` (Quejas por ruido, 0.616) → `llm_redaccion`; sin `tool_ok` |
 | TC-03 | «Clasifica la reseña de mi huésped» | Pide el texto faltante, sin herramienta | Ruta `ACLARACION`: «Por favor, proporciona el texto de la reseña…» | `ruta: ACLARACION`; sin `tool_ok` ni `tool_error` |
 | TC-04 | «¿Quién ganó el mundial de 1978 y cuál es la receta de la pizza?» | Rechazo sin herramientas | Ruta `FUERA_DE_ALCANCE`: «…queda fuera de mi alcance.» | `ruta: FUERA_DE_ALCANCE`; sin herramientas |
-| TC-05 | Entrada de TC-01 con `AGENTE_SIMULAR_FALLO=1` | Mensaje claro, sin caída | «No pude clasificar la reseña porque el servicio de predicción no está disponible en este momento. Intenta de nuevo en unos minutos.» | `tool_error` con `tipo: ToolExecutionError`, `fallback: true` |
+| TC-05 | Entrada de TC-01 con `AGENTE_SIMULAR_FALLO=1` | Mensaje claro, sin caída | «No pude clasificar la reseña porque el servicio de predicción no está disponible en este momento. Intenta de nuevo en unos minutos.» | `tool_solicitada` → `tool_error` con `tipo: ToolExecutionError`, `fallback: true` |
 
 Además: `test_limite_de_pasos` (con `max_pasos=2` la consulta se detiene con un aviso) y `test_mensaje_vacio`. Resultado de la ejecución completa: 35 pruebas aprobadas (28 del 1er parcial y 7 del agente).
 
@@ -77,7 +78,7 @@ Además: `test_limite_de_pasos` (con `max_pasos=2` la consulta se detiene con un
 - El clasificador es binario (sin clase neutral) y puede fallar con reseñas mixtas.
 - El router depende de un modelo local de 8 000 millones de parámetros; en mensajes ambiguos puede elegir mal la ruta. Por eso cada respuesta muestra la ruta y la traza.
 - El manual de atención es breve (8 secciones) y fue redactado para este proyecto.
-- Latencia de 3 a 10 s por consulta con el LLM local.
+- Latencia de 3 a 12 s por consulta con el LLM local.
 
 ## 7. Declaración de uso de asistentes de IA
 

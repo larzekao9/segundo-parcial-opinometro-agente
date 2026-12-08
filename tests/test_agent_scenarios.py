@@ -32,6 +32,8 @@ def _eventos(r, nombre):
 def test_tc01_modelo_ml(agente):
     r = agente.responder(CASOS[0]["entrada"])
     assert r["ruta"] == "ANALIZAR_RESENA"
+    sol = _eventos(r, "tool_solicitada")
+    assert sol and sol[0]["herramienta"] == "clasificar_sentimiento" and "sucio" in sol[0]["args"]["texto"]
     ok = _eventos(r, "tool_ok")
     assert ok and ok[0]["status"] == "SUCCESS"
     assert r["clasificacion"]["sentimiento"] == "Negativo"

@@ -21,7 +21,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
 > 1. **Lectura:** La reseña señala que el hotel estaba en condiciones insalubres y el huésped expresó una fuerte desaprobación, indicando que no lo recomendaría.  
 > 2. **Respuesta sugerida al huésped:** Lamentamos profundamente que su estancia no haya sido satisfactoria. Estamos comprometidos con la calidad de nuestros servicios y le invitamos a contactarnos para que podamos resolver este asunto y mejorar su experiencia.
 
-**Registro de ejecución (8277 ms):**
+**Registro de ejecución (9549 ms):**
 
 ```json
 [
@@ -33,6 +33,13 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
     "evento": "ruta",
     "intencion": "ANALIZAR_RESENA",
     "motivo": "El usuario entregó una reseña y solicita su análisis de sentimiento."
+  },
+  {
+    "evento": "tool_solicitada",
+    "herramienta": "clasificar_sentimiento",
+    "args": {
+      "texto": "El hotel estaba sucio y NO lo recomiendo para nada"
+    }
   },
   {
     "evento": "tool_ok",
@@ -48,7 +55,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
         "Negativo": 0.9866,
         "Positivo": 0.0134
       },
-      "ms": 7.9
+      "ms": 15.4
     }
   },
   {
@@ -58,7 +65,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
   {
     "evento": "respuesta_final",
     "ruta": "ANALIZAR_RESENA",
-    "ms": 8277
+    "ms": 9549
   }
 ]
 ```
@@ -71,7 +78,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
 
 > Ofrece disculpas y verifica la fuente del ruido. Si es por otra habitación u obras, propón cambiar al huésped a una habitación más tranquila o entrega tapones. Avisa a seguridad si es necesario. Registra la queja y sigue up al día siguiente. Fuente: [Quejas por ruido]
 
-**Registro de ejecución (7657 ms):**
+**Registro de ejecución (6455 ms):**
 
 ```json
 [
@@ -111,7 +118,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
   {
     "evento": "respuesta_final",
     "ruta": "CONSULTA_DOCUMENTAL",
-    "ms": 7657
+    "ms": 6455
   }
 ]
 ```
@@ -124,7 +131,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
 
 > Por favor, proporciona el texto de la reseña para que pueda analizarla.
 
-**Registro de ejecución (3345 ms):**
+**Registro de ejecución (2754 ms):**
 
 ```json
 [
@@ -140,7 +147,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
   {
     "evento": "respuesta_final",
     "ruta": "ACLARACION",
-    "ms": 3345
+    "ms": 2754
   }
 ]
 ```
@@ -153,7 +160,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
 
 > Solo puedo ayudarte con reseñas de huéspedes: analizar su sentimiento o consultar el manual de atención al huésped. Esa solicitud queda fuera de mi alcance.
 
-**Registro de ejecución (3033 ms):**
+**Registro de ejecución (2517 ms):**
 
 ```json
 [
@@ -169,7 +176,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
   {
     "evento": "respuesta_final",
     "ruta": "FUERA_DE_ALCANCE",
-    "ms": 3033
+    "ms": 2517
   }
 ]
 ```
@@ -182,7 +189,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
 
 > No pude clasificar la reseña porque el servicio de predicción no está disponible en este momento. Intenta de nuevo en unos minutos.
 
-**Registro de ejecución (3187 ms):**
+**Registro de ejecución (4794 ms):**
 
 ```json
 [
@@ -194,6 +201,13 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
     "evento": "ruta",
     "intencion": "ANALIZAR_RESENA",
     "motivo": "El usuario entregó una reseña y solicita su análisis de sentimiento."
+  },
+  {
+    "evento": "tool_solicitada",
+    "herramienta": "clasificar_sentimiento",
+    "args": {
+      "texto": "El hotel estaba sucio y NO lo recomiendo para nada"
+    }
   },
   {
     "evento": "tool_error",
@@ -208,7 +222,7 @@ Generada con `python scripts/matriz_pruebas.py` contra Ollama `qwen3:8b`.
   {
     "evento": "respuesta_final",
     "ruta": "ANALIZAR_RESENA",
-    "ms": 3187
+    "ms": 4794
   }
 ]
 ```

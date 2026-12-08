@@ -104,6 +104,8 @@ function describe(e, ctx) {
         if (first === 'aclaracion' || first === 'rechazo') setNode(first, 'done');
         else setNode(first, 'active');
       }};
+    case 'tool_solicitada':
+      return {text: `Tool use: el LLM pide la herramienta ${e.herramienta} con argumentos ${JSON.stringify(e.args)}; el harness los valida antes de ejecutar.`, apply: () => setNode('tool', 'active', 'ejecutando…')};
     case 'tool_ok': {
       const r = e.resultado;
       return {text: `Herramienta ${e.herramienta}: ${r.sentimiento} (${(r.confianza * 100).toFixed(1)} %) · estado ${e.status}.`, apply: () => { setNode('tool', 'done', `${r.sentimiento} ${(r.confianza * 100).toFixed(1)} %`); setNode('llm_a', 'active'); }};

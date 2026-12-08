@@ -27,6 +27,26 @@ ESQUEMA_ROUTER = {
     "required": ["intencion", "resena", "pregunta", "motivo"],
 }
 
+TOOL_USE_SISTEMA = """Eres un asistente de un gerente de hotel y tienes disponible UNA herramienta:
+
+- clasificar_sentimiento(texto): clasifica el sentimiento (Positivo o Negativo) de una reseña de huésped
+  con un modelo de machine learning. Argumento: "texto" = el texto de la reseña, copiado tal cual del mensaje.
+
+El usuario quiere analizar una reseña. Pide la herramienta con sus argumentos. Responde solo con el JSON pedido."""
+
+ESQUEMA_LLAMADA_HERRAMIENTA = {
+    "type": "object",
+    "properties": {
+        "herramienta": {"type": "string", "enum": ["clasificar_sentimiento"]},
+        "argumentos": {
+            "type": "object",
+            "properties": {"texto": {"type": "string"}},
+            "required": ["texto"],
+        },
+    },
+    "required": ["herramienta", "argumentos"],
+}
+
 REDACTAR_RESPUESTA_SISTEMA = """Eres asistente de un gerente de hotel. Recibes una reseña y el resultado del modelo de sentimiento.
 Escribe en español, sin inventar hechos que no estén en la reseña:
 1. "Lectura:" una frase sobre qué señala la reseña.

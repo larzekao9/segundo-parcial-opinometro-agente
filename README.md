@@ -77,7 +77,7 @@ export NLTK_DATA="$PWD/.venv/nltk_data" && .venv/bin/python -m pytest tests api 
 
 ```
 Solicitud → ROUTER (LLM, JSON validado)
-   ├─ ANALIZAR_RESENA     → herramienta clasificar_sentimiento (modelo del 1er parcial) → LLM redacta
+   ├─ ANALIZAR_RESENA     → TOOL USE: el LLM pide clasificar_sentimiento, el código valida y ejecuta → LLM redacta
    ├─ CONSULTA_DOCUMENTAL → LLM formula consulta → recuperación en el manual → LLM redacta y cita sección
    ├─ ACLARACION          → pide el dato que falta (no ejecuta herramientas)
    └─ FUERA_DE_ALCANCE    → rechazo
@@ -88,7 +88,8 @@ Solicitud → ROUTER (LLM, JSON validado)
 | `agent/harness.py` | Bucle de control: valida entrada, limita pasos (`MAX_PASOS = 6`), ejecuta la herramienta, captura errores, registra la traza |
 | `agent/router.py` | Patrón Router y especialistas |
 | `agent/chaining.py`, `agent/retriever.py` | Patrón Prompt chaining sobre el manual |
-| `agent/tools.py` | Herramienta del modelo con validación Pydantic y `ToolExecutionError` |
+| `agent/tool_use.py` | Patrón Tool use: el LLM pide la herramienta con argumentos; el código valida (catálogo cerrado, Pydantic) y ejecuta |
+| `agent/tools.py` | Herramienta del modelo del 1er parcial con validación Pydantic y `ToolExecutionError` |
 | `agent/llm.py`, `agent/prompts.py` | Cliente de Ollama y prompts |
 | `agent/registro.py` | Registro JSON (una línea por evento) |
 
@@ -98,4 +99,4 @@ Detalles de diseño, matriz de pruebas y declaración de uso de IA: [INFORME_TEC
 
 - El clasificador es binario: no tiene clase neutral ni mide intensidad; puede fallar con reseñas mixtas.
 - El agente depende de un modelo local pequeño: el enrutamiento puede equivocarse en casos ambiguos. Cada respuesta muestra su ruta y su traza para poder comprobarlo.
-- Cada consulta tarda de 3 a 10 s según el equipo (varias llamadas al LLM local).
+- Cada consulta tarda de 3 a 12 s según el equipo (varias llamadas al LLM local).
